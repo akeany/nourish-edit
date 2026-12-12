@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Appetite Lab — NOURISH EDIT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Щоденний 2-хвилинний експеримент про твої стосунки з їжею. Без калорій, ваги й провини.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@500;700&display=swap">
+<style>
+:root{--bg:#1B1740;--bg2:#272259;--tx:#F3EFFF;--mu:#B4ADD9;--m:#7FE0C3;--a:#FFB86B;--l:#C9A7FF;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% -10%,var(--bg2),var(--bg) 60%) fixed;color:var(--tx);font:400 17px/1.55 Manrope,system-ui,sans-serif;min-height:100vh}
+main{max-width:600px;margin:0 auto;padding:20px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.brand{font:700 14px Unbounded,system-ui,sans-serif;letter-spacing:.02em}
+.count{color:var(--a);font-weight:800}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0 0 14px}
+h1{font-size:clamp(28px,8vw,40px)}
+h2{font-size:22px}
+.kick{color:var(--mu);margin:0 0 6px;font-size:15px}
+#card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:26px 22px}
+p{margin:0 0 16px}
+.mu{color:var(--mu);font-size:15px}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid transparent;padding:13px 22px;transition:transform .12s}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.pri{background:var(--a);color:#2A1B00;font-weight:800}
+.gh{background:transparent;color:var(--mu);border-color:rgba(255,255,255,.2)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.opt{display:block;width:100%;text-align:left;background:rgba(255,255,255,.07);color:var(--tx);border-radius:18px;border-color:rgba(255,255,255,.16);margin-bottom:10px}
+.opt:hover{border-color:var(--a)}
+#tm{font:700 44px Unbounded,system-ui,sans-serif;color:var(--m);margin:6px 0 16px}
+.sec{margin-top:40px}
+canvas{width:100%;aspect-ratio:5/3;display:block;border-radius:22px;background:rgba(0,0,0,.18)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.soon{border:1px dashed rgba(255,255,255,.25);border-radius:18px;padding:14px 16px;margin-top:14px}
+footer{margin-top:40px;color:var(--mu);font-size:13px}
+footer button{font-size:13px;padding:6px 12px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">NOURISH EDIT</span><span class="mu">Зірок: <span class="count" id="n">0</span></span></header>
+
+<section aria-live="polite"><div id="card"></div></section>
+
+<section class="sec">
+<h2>Твоя карта апетиту</h2>
+<p class="mu">Кожен експеримент додає зірку. Пропуск нічого не гасить: карта лише росте.</p>
+<canvas id="map" role="img" aria-label="Карта з зірок: кожна зірка — виконаний експеримент"></canvas>
+<div class="leg" id="leg"></div>
+<p class="mu" id="sum"></p>
+<div class="row"><button class="pri" id="sh">Зберегти картку для сторіз</button></div>
+<div class="soon"><strong>Спільнота</strong><p class="mu" style="margin:6px 0 0">Статистика «як відповіли інші» з’явиться, коли підключимо базу даних. До того порівнюй себе з собою вчорашнім.</p></div>
+</section>
+
+<footer>
+<p>Appetite Lab — це гра для самопізнання, а не медична порада чи діагноз. Тут немає правильних відповідей, калорій і «поганої» їжі. Якщо їжа викликає сильну тривогу, провину або втрату контролю, зверніться до психолога чи лікаря.</p>
+<p>Дані зберігаються лише в цьому браузері.</p>
+<button class="gh" id="rs">Скинути мої дані</button>
+</footer>
+</main>
+
+<script>
+const A=["Було легко й приємно","Було цікаво, але непросто","Було незвично або незручно"],
+B=["Тіло","Голова або настрій","Не знаю, і це нормально"],
+C=["Так, помітно","Трохи","Майже ні"],
+W=["Майже не було","Кілька разів","Дуже часто"];
+// [назва, завдання, таймер(с), питання, варіанти]
+const E=[
+["Перший шматок","З’їж перший шматок сьогоднішньої їжі без екрана. Зверни увагу на смак і текстуру.",0,"Що вийшло?",A],
+["Пауза 90 секунд","Коли захочеться перекусити, постав таймер і просто спостерігай. Нічого собі не забороняй.",90,"Що змінилося за цей час?",C],
+["Колір голоду","Заплющ очі й дізнайся: якого кольору й форми зараз твій голод?",10,"Наскільки легко з’явився образ?",A],
+["Смак трьома словами","Опиши будь-яку їжу трьома словами, не використовуючи «смачно» і «солодко».",0,"Як це було?",A],
+["Правило з дитинства","Згадай одне харчове правило з дитинства, наприклад «доїдай усе». Чиє воно було?",0,"Що з ним тепер?",["Воно досі мені корисне","Хочу його переписати","Не знаю, чи воно моє"]],
+["Тіло чи голова","Перед тим як щось з’їсти, спитай себе: це просить тіло чи голова?",0,"Що відповіло?",B],
+["Їжа без музики","Один прийом їжі проведи без музики й відео. Слухай, що навколо.",0,"Як це було?",A],
+["Один новий смак","Спробуй маленький шматочок того, що зазвичай оминаєш. Без обов’язку доїдати.",0,"Яке враження?",A],
+["Виделка на столі","Між кількома ковтками клади виделку на стіл. Помічай, як змінюється темп.",0,"Щось змінилося?",C],
+["Настрій до і після","Назви свій настрій одним словом до їжі й ще раз після неї.",0,"Настрій змінився?",C],
+["Звук їжі","Прислухайся: хрускіт, шипіння, булькання. Яку їжу сьогодні ти почув?",0,"Як це було?",A],
+["Запах перед смаком","Перед першим шматком понюхай їжу 20 секунд.",20,"Що змінилося?",C],
+["Де ти їси","Помітити, де саме ти їси сьогодні: за столом, на ходу, на дивані.",0,"Де це відбувається найчастіше?",["Там, де мені комфортно","Там, де зручно","Там, де вийшло випадково"]],
+["Їжа як спогад","Згадай їжу, пов’язану з теплим спогадом. Хто був поруч? Яка то була пора року?",0,"Що з’явилося у спогаді?",A],
+["Тарілка очима","Викладаючи їжу, зроби так, щоб тобі подобалося дивитись на тарілку.",0,"Це щось змінило?",C],
+["Просто їжа","Сьогодні не називай їжу «хорошою» чи «поганою». Лише «їжа».",0,"Було важко?",C],
+["Тепле й холодне","Спробуй одне тепле й одне холодне. Яка різниця у відчуттях?",0,"Як це було?",A],
+["Три повільні ковтки","Вип’й три ковтки води повільно, відчуваючи кожен.",30,"Як це було?",A],
+["Хто обирає","Сьогодні помічай: ти обираєш їжу чи її обирає звичка?",0,"Як частіше?",["Я обираю","Залежить від ситуації","Часто обирає звичка"]],
+["Подяка тілу","Напиши одне речення подяки тілу за те, що воно сьогодні дозволило тобі зробити.",0,"Як було це писати?",A],
+["Три інгредієнти","Приготуй щось не більше ніж з трьох інгредієнтів. Ідеальності не треба.",0,"Як воно?",A],
+["Чай без справ","Випий чашку чаю чи кави без телефона. Просто сиди.",120,"Як це було?",A],
+["Пауза посеред їжі","Посеред прийому їжі зупинись і спитай: «Як я зараз почуваюся?» Зупиняти їжу не обов’язково.",0,"Що ти помітив?",C],
+["Їжа в компанії","Поїж з кимось і помічай, як змінюється твій темп.",0,"Щось змінилося?",C],
+["Слова «треба» і «не можна»","Помічай у голові слова «треба» й «не можна» щодо їжі. Лише рахуй, не сперечайся.",0,"Скільки їх було?",W],
+["Дрібна радість","Назви одну дрібницю в сьогоднішній їжі, що порадувала.",0,"Було легко знайти?",A],
+["Автопілот","Помітити момент, коли ти їв, не відчуваючи смаку: серіал, робота, розмова.",0,"Скільки разів?",W],
+["Голод чи інерція","Після серіалу чи роботи спитай: це голод чи просто інерція?",0,"Що відповіло?",B],
+["Що було цікавим","Згадай свій найцікавіший експеримент за ці дні. Чому саме він?",0,"Згадати вдалося?",A],
+["Свій вибір","Вибери сьогодні один прийом їжі за настроєм, а не «за правилами».",0,"Як це було?",A]
+];
+const T=[["м’яко","#7FE0C3","Тобі було комфортно. Запам’ятай, що саме допомогло."],["цікаво","#FFB86B","Цікавість — найкращий матеріал для відкриттів."],["незвично","#C9A7FF","Незвично — теж результат. Правильних відповідей тут немає."]];
+const $=s=>document.querySelector(s);
+let S={d:{}};
+try{S=JSON.parse(localStorage.getItem("ne1"))||S}catch(e){}
+const save=()=>{try{localStorage.setItem("ne1",JSON.stringify(S))}catch(e){}};
+const now=new Date(),key=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
+const q=new URLSearchParams(location.search).get("day");
+const idx=q!==null?(+q%E.length+E.length)%E.length:Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5)%E.length;
+const ex=E[idx];
+let tid=null;
+
+function card(h){$("#card").innerHTML=h}
+function show(v,t){
+  clearInterval(tid);
+  const done=S.d[key];
+  if(done&&v!=="res")v="res",t=done.t;
+  if(v==="intro")card(`<p class="kick">Експеримент дня</p><h1>${ex[0]}</h1><p>${ex[1]}</p><div class="row"><button class="pri" onclick="show('task')">Спробувати</button><button class="gh" onclick="show('skip')">Пропустити сьогодні</button></div>`);
+  if(v==="task")card(`<p class="kick">${ex[0]}</p><p>${ex[1]}</p>${ex[2]?`<div id="tm">${fmt(ex[2])}</div><div class="row" style="margin-bottom:14px"><button class="gh" onclick="timer(${ex[2]})">Запустити таймер</button></div>`:""}<button class="pri" onclick="show('q')">Готово, відповісти</button>`);
+  if(v==="q")card(`<p class="kick">${ex[0]}</p><h2>${ex[3]}</h2>${ex[4].map((o,i)=>`<button class="opt" onclick="pick(${i})">${o}</button>`).join("")}`);
+  if(v==="skip")card(`<h2>Нічого страшного</h2><p>Експеримент нікуди не дінеться. Завтра буде новий, а карта нічого не втратила.</p><button class="gh" onclick="show('intro')">Все ж спробувати</button>`);
+  if(v==="res"){const g=T[t];card(`<p class="kick">Зірку додано</p><h2 style="color:${g[1]}">${g[0]}</h2><p>${g[2]}</p><p class="mu">Завтра в лабораторії буде новий експеримент. Повертайся, коли захочеш.</p>`)}
+}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function timer(n){clearInterval(tid);let r=n;$("#tm").textContent=fmt(r);tid=setInterval(()=>{r--;$("#tm").textContent=r>0?fmt(r):"Час";if(r<=0)clearInterval(tid)},1000)}
+function pick(i){S.d[key]={t:i,e:idx,n:Object.keys(S.d).length};save();refresh();show("res",i)}
+
+function draw(cv,w,h,solid){
+  const x=cv.getContext("2d");cv.width=w;cv.height=h;
+  if(solid){x.fillStyle="#1B1740";x.fillRect(0,0,w,h)}
+  const m=Math.min(w,h),st=m*.075;
+  for(let i=0;i<40;i++){x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.arc(((i*7919)%101)/101*w,((i*104729)%97)/97*h,m*.003,0,7);x.fill()}
+  const L=Object.values(S.d).sort((a,b)=>a.n-b.n);
+  const P=L.map((s,i)=>[w/2+Math.cos(i*2.4)*Math.sqrt(i+1)*st*1.25,h/2+Math.sin(i*2.4)*Math.sqrt(i+1)*st*.8,T[s.t][1]]);
+  x.strokeStyle="rgba(255,255,255,.2)";x.lineWidth=m*.003;x.beginPath();
+  P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+  P.forEach(p=>{x.shadowColor=p[2];x.shadowBlur=m*.03;x.fillStyle=p[2];x.beginPath();x.arc(p[0],p[1],m*.014,0,7);x.fill()});
+  x.shadowBlur=0;
+}
+function stats(){
+  const L=Object.values(S.d),c=[0,0,0];L.forEach(s=>c[s.t]++);return[L.length,c]
+}
+function refresh(){
+  const[n,c]=stats();$("#n").textContent=n;
+  draw($("#map"),1000,600,false);
+  $("#leg").innerHTML=T.map((g,i)=>`<span class="mu"><i style="background:${g[1]}"></i>${g[0]}: ${c[i]}</span>`).join("");
+  $("#sum").textContent=n?"Найчастіше твої відповіді — «"+T[c.indexOf(Math.max(...c))][0]+"». Це спостереження, а не оцінка.":"Тут з’явиться твоя перша зірка.";
+}
+$("#sh").onclick=()=>{
+  const[n,c]=stats(),cv=document.createElement("canvas"),t=document.createElement("canvas");
+  cv.width=1080;cv.height=1350;const x=cv.getContext("2d");
+  x.fillStyle="#1B1740";x.fillRect(0,0,1080,1350);
+  draw(t,1080,1080,false);x.drawImage(t,0,150);
+  x.fillStyle="#F3EFFF";x.font="700 40px Unbounded,system-ui,sans-serif";x.fillText("NOURISH EDIT",70,110);
+  x.font="700 64px Unbounded,system-ui,sans-serif";x.fillText("Моя карта апетиту",70,1210);
+  x.fillStyle="#B4ADD9";x.font="400 38px Manrope,system-ui,sans-serif";
+  x.fillText(n+" "+(n===1?"зірка":"зірок")+" · Appetite Lab",70,1275);
+  cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="appetite-map.png";a.click()});
+};
+$("#rs").onclick=()=>{if(confirm("Видалити всі зірки з цього браузера?")){S={d:{}};save();refresh();show("intro")}};
+refresh();show("intro");
+</script>
+</body>
+</html>
